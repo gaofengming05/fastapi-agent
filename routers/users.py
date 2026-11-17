@@ -1,9 +1,11 @@
+from models.users import User
 from starlette import status
 from config.db_config import get_db
 from fastapi import APIRouter,Depends,HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from schemas.users import UserRequest, UserAuthResponse, UserinfoResponse
 from crud import users
+from utils.auth import get_current_user
 from utils.response import success_response
 
 router = APIRouter(prefix="/api/user", tags=["users"])
@@ -43,5 +45,5 @@ async def login_user(login_data: UserRequest,db: AsyncSession = Depends(get_db))
     return success_response(message = "登录成功",data=response_data)
 
 @router.get("/info")
-async def get_user_info():
-    return success_response(message = "获取用户信息成功")
+async def get_user_info(user: User= Depends(get_current_user) ):
+    return success_response(message = "获取用户信息成功",data = UserinfoResponse.model_validate(user))
