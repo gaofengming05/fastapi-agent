@@ -34,6 +34,13 @@ class UserAuthResponse(BaseModel):
         from_attributes = True, #允许从ORM对象属性中取值
     )
 
+# 更新用户信息的模型类
+class UserUpdateRequest(BaseModel):
+    nickname: str = None
+    avatar: str = None
+    gender: str = None
+    bio: str = None
+    phone: str = None
 
 
 

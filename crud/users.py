@@ -1,8 +1,10 @@
 import uuid
 from datetime import datetime,timedelta
-from schemas.users import UserRequest
+
+from fastapi import HTTPException
+from schemas.users import UserRequest, UserUpdateRequest
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, update
 from models.users import User, UserToken
 from utils import security
 
@@ -53,8 +55,16 @@ async def get_user_by_token(db: AsyncSession,token:str):
     result = await db.execute(query)
     return result.scalars().one_or_none()
 
-
-
-
+async def update_user(db: AsyncSession,username: str,user_data: UserUpdateRequest):
+    stmt = update(User).where(User.username == username).values(**user_data.model_dump(
+        exclude_unset=True,
+        exclude_none=True,
+    ))
+    result = await db.execute(stmt)
+    await db.commit()
+    if result.rowcount == 0:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    update_user = await get_user_by_username(db,username)
+    return update_user
 
 
