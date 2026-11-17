@@ -2,11 +2,12 @@ import uuid
 from datetime import datetime,timedelta
 
 from fastapi import HTTPException
-from schemas.users import UserRequest, UserUpdateRequest
+from schemas.users import UserRequest, UserUpdateRequest, UserChangePassword
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 from models.users import User, UserToken
 from utils import security
+from utils.auth import get_current_user
 
 
 async def get_user_by_username(db: AsyncSession,username: str):
@@ -66,5 +67,19 @@ async def update_user(db: AsyncSession,username: str,user_data: UserUpdateReques
         raise HTTPException(status_code=404, detail="用户不存在")
     update_user = await get_user_by_username(db,username)
     return update_user
+
+async def update_password(db: AsyncSession,user: User ,old_password: str,new_password: str):
+    if not security.verify_password(old_password, user.password):
+        return False
+    hashed_new_password = security.hash_password(new_password)
+    stmt = update(User).where(User.id == user.id).values(password=hashed_new_password)
+    result = await db.execute(stmt)
+
+    # user.password = hashed_new_password  直接赋值更新
+    # db.add(user)  由sqlalchemy真正接管这个User对象，确保可以commit，规避session过期或关闭导致不能提交的问题
+
+    await db.commit()
+    await db.refresh(user)
+    return True
 
 

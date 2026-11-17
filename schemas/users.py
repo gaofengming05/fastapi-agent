@@ -42,6 +42,9 @@ class UserUpdateRequest(BaseModel):
     bio: str = None
     phone: str = None
 
+class UserChangePassword(BaseModel):
+    old_password: str = Field(..., alias="oldPassword")
+    new_password: str = Field(..., min_length = 6,alias="newPassword")
 
 
 

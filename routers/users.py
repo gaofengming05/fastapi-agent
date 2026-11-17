@@ -3,7 +3,7 @@ from starlette import status
 from config.db_config import get_db
 from fastapi import APIRouter,Depends,HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from schemas.users import UserRequest, UserAuthResponse, UserinfoResponse, UserUpdateRequest
+from schemas.users import UserRequest, UserAuthResponse, UserinfoResponse, UserUpdateRequest, UserChangePassword
 from crud import users
 from utils.auth import get_current_user
 from utils.response import success_response
@@ -52,6 +52,13 @@ async def get_user_info(user: User= Depends(get_current_user) ):
 async def update_user_info(user_data: UserUpdateRequest,user: User = Depends(get_current_user),db: AsyncSession = Depends(get_db)):
     user = await users.update_user(db,user.username,user_data)
     return success_response(message = "更新用户信息成功",data = UserinfoResponse.model_validate(user))
+
+@router.put("/password")
+async def change_password(password_data: UserChangePassword ,user: User = Depends(get_current_user),db: AsyncSession = Depends(get_db)):
+    res = await users.update_password(db,user,password_data.old_password,password_data.new_password)
+    if not res:
+        raise HTTPException(status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,detail = "修改密码失败，请检查密码输入是否有误")
+    return success_response(message = "用户密码修改成功")
 
 
 
