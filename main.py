@@ -1,16 +1,22 @@
-# 这是一个示例 Python 脚本。
+from fastapi import FastAPI
+from routers import news,users
+from fastapi.middleware.cors import CORSMiddleware
+from utils.exception_hamdlers import register_exception_handlers
 
-# 按 Shift+F10 执行或将其替换为您的代码。
-# 按 双击 Shift 在所有地方搜索类、文件、工具窗口、操作和设置。
+app = FastAPI()
 
+register_exception_handlers(app)
 
-def print_hi(name):
-    # 在下面的代码行中使用断点来调试脚本。
-    print(f'Hi, {name}')  # 按 Ctrl+F8 切换断点。
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], #允许的源，开发阶段允许所有，生产环境需要指点源
+    allow_credentials=True, #允许携带cookie
+    allow_methods=["*"], #允许的请求方法
+    allow_headers=["*"], #允许的请求头
+)
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
 
-
-# 按装订区域中的绿色按钮以运行脚本。
-if __name__ == '__main__':
-    print_hi('PyCharm')
-
-# 访问 https://www.jetbrains.com/help/pycharm/ 获取 PyCharm 帮助
+app.include_router(news.router)
+app.include_router(users.router)
