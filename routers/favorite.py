@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Query, Depends, HTTPException
+from fastapi import APIRouter, Query, Depends, HTTPException,status
 from models.users import User
-from schemas.favorite import FavoriteCheckResponse,FavoriteAddRequest
+from schemas.favorite import FavoriteCheckResponse, FavoriteAddRequest, FavoriteListRequest
 from sqlalchemy.ext.asyncio import AsyncSession
 from config.db_config import get_db
 from utils.auth import get_current_user
@@ -38,9 +38,30 @@ async def del_favorite(
         raise HTTPException(status_code = status.HTTP_404_NOT_FOUND,detail = "收藏记录不存在")
     return success_response(message = "取消收藏成功")
 
+@router.get("/list")
+async def list_favorite(
+        page: int = Query(1,ge = 1),
+        page_size: int = Query(10,ge = 1,le = 100,alias = "pageSize"),
+        user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db)
+):
+    rows,total = await favorite.get_favorite_list(db,user.id,page,page_size)
+    favorite_list = [{
+        **news.__dict__,
+        "favorite_time":favorite_time,
+        "favorite_id":favorite_id,
+    }for news,favorite_time,favorite_id in rows]
+    has_more = total > page * page_size
+    data = FavoriteListRequest(list = favorite_list,total = total,hasMore = has_more)
+    return success_response(message = "获取收藏列表成功",data = data)
 
-
-
+@router.delete("/clear")
+async def clear_favorite(
+        user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db)
+):
+    result = await favorite.clear_favorite_list(db,user.id)
+    return success_response(message = f"清空了{result}条收藏记录")
 
 
 
