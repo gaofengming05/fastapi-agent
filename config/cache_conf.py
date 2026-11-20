@@ -1,17 +1,25 @@
 import json
+import os
 
 from typing import Any
 import redis.asyncio as redis
+from dotenv import load_dotenv
 
-REDIS_HOST = "localhost"
-REDIS_PORT = 6379
-REDIS_DB = 0
+load_dotenv()
+
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+REDIS_DB = int(os.getenv("REDIS_DB", "0"))
 
 redis_client = redis.Redis(
     host = REDIS_HOST, # Redis 服务器的主机地址
     port = REDIS_PORT, # Redis 端口号
     db = REDIS_DB, # Redis 数据库编号, 0~1
-    decode_responses = True
+    decode_responses = True,
+    username=os.getenv("REDIS_USERNAME") or None,
+    password=os.getenv("REDIS_PASSWORD") or None,
+    socket_connect_timeout=2,
+    socket_timeout=2,
 )
 
 
