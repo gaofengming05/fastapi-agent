@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新闻检索与摘要助手</title>
+<style>
+body{font:16px/1.7 system-ui;background:#f3f5f7;color:#18232d;margin:0}main{max-width:850px;margin:40px auto;padding:24px;background:white;border-radius:14px}h1{margin:0}input,textarea,button{font:inherit;padding:9px;border:1px solid #bbc5ce;border-radius:6px}input{max-width:180px}textarea{box-sizing:border-box;width:100%;min-height:90px}button{cursor:pointer;background:#164e63;color:white}button:disabled{opacity:.5}section{margin:22px 0}article{border-bottom:1px solid #ddd;padding:16px 0;white-space:pre-wrap;overflow-wrap:anywhere}small{color:#576774}#error{color:#ad2630}a{color:#075985}.row{display:flex;gap:8px;flex-wrap:wrap}#status{min-height:24px}
+</style><main>
+<h1>新闻检索与摘要助手</h1><small>检索本地新闻库，阅读正文并汇总来源。可追问上一轮找到的新闻。</small>
+<section id="login"><div class="row"><input id="username" placeholder="项目登录用户名" autocomplete="username"><input id="password" type="password" placeholder="密码" autocomplete="current-password"><button id="signin">登录</button></div></section>
+<section><div class="row"><button id="fresh">新建会话</button><button id="logout">退出登录</button></div><small id="status">请先使用项目已有账号登录；可在 /docs 注册。</small><div id="error" role="alert"></div></section>
+<section id="messages" aria-live="polite"></section>
+<form id="form"><textarea id="question" required maxlength="2000" placeholder="例如：搜索人工智能相关新闻，选三条总结，并注明来源。"></textarea><button id="send">发送</button></form>
+</main><script>
+let token=sessionStorage.getItem('newsAgentToken')||'',sid=null,busy=false;
+const el=id=>document.getElementById(id);
+function status(){el('status').textContent=token?'已登录 · '+(sid?'当前会话可继续追问':'新会话'):'请先登录';}
+async function api(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})},body:JSON.stringify(body)});const d=await r.json();if(!r.ok||d.code!==200){if(r.status===401){token='';sessionStorage.removeItem('newsAgentToken');status();}throw Error(d.message||d.detail||'请求失败');}return d.data;}
+function message(label,text){const a=document.createElement('article');const b=document.createElement('strong');b.textContent=label+'\n';a.append(b,document.createTextNode(text));el('messages').append(a);return a;}
+el('signin').onclick=async()=>{try{el('error').textContent='';const d=await api('/api/user/login',{username:el('username').value,password:el('password').value});token=d.token;sid=null;sessionStorage.setItem('newsAgentToken',token);el('password').value='';el('messages').replaceChildren();status();}catch(e){el('error').textContent=e.message;}};
+el('fresh').onclick=()=>{if(busy)return;sid=null;el('messages').replaceChildren();el('error').textContent='';status();};
+el('logout').onclick=()=>{if(busy)return;token='';sid=null;sessionStorage.removeItem('newsAgentToken');el('messages').replaceChildren();status();};
+el('form').onsubmit=async e=>{e.preventDefault();if(busy)return;if(!token){el('error').textContent='请先登录';return;}const q=el('question').value.trim();if(!q)return;busy=true;el('send').disabled=true;el('signin').disabled=true;el('error').textContent='';message('你',q);el('status').textContent='正在检索、阅读与整理，请稍候…';try{const d=await api('/api/agent/chat',{message:q,session_id:sid});sid=d.session_id;const a=message('助手',d.answer);for(const s of d.sources){const line=document.createElement('div');const link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener';link.textContent='['+s.id+'] '+s.title+' · '+(s.publish_time||'时间未知');line.append(link);a.append(line);}const metrics=document.createElement('small');metrics.textContent='\n工具调用 '+d.metrics.tool_calls+' 次 · '+d.metrics.duration_ms+' ms · '+d.metrics.total_tokens+' tokens';a.append(metrics);el('question').value='';}catch(e){el('error').textContent=e.message;}finally{busy=false;el('send').disabled=false;el('signin').disabled=false;status();}};status();
+</script></html>
